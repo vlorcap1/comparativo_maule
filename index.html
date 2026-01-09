@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías de Colegios vs Promedio Nacional - PAES 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.5rem;
+            opacity: 0.95;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .nacional-reference {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .nacional-reference h2 {
+            font-family: 'Outfit', sans-serif;
+            color: #1a2332;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .nacional-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 5rem;
+            font-weight: 800;
+            color: #1e3a8a;
+        }
+        .nacional-label {
+            color: #6c757d;
+            font-size: 1.25rem;
+            margin-top: 0.5rem;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .category-card {
+            background: white;
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            border-top: 8px solid;
+        }
+        .category-card:hover {
+            transform: translateY(-10px);
+        }
+        .category-card.municipal {
+            border-top-color: #3B82F6;
+        }
+        .category-card.pagado {
+            border-top-color: #F59E0B;
+        }
+        .category-card.subvencionado {
+            border-top-color: #10B981;
+        }
+        .category-card.slep {
+            border-top-color: #A855F7;
+        }
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid #e5e9f0;
+        }
+        .category-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #1a2332;
+        }
+        .category-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .comparison-box {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+        .comparison-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+        .comparison-label {
+            font-weight: 600;
+            color: #1a2332;
+        }
+        .comparison-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+        .brecha {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+        }
+        .brecha.positive {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        }
+        .brecha.negative {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        }
+        .brecha-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        .brecha-value.positive {
+            color: #065f46;
+        }
+        .brecha-value.negative {
+            color: #991b1b;
+        }
+        .brecha-label {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .top-colegios {
+            margin-top: 2rem;
+        }
+        .top-colegios h4 {
+            font-family: 'Outfit', sans-serif;
+            color: #1a2332;
+            margin-bottom: 1rem;
+            font-size: 1.125rem;
+        }
+        .colegio-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+        .colegio-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        .colegio-name {
+            font-weight: 600;
+            color: #1a2332;
+            flex: 1;
+        }
+        .colegio-rbd {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        .colegio-score {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-left: 1rem;
+        }
+        .chart-wrapper {
+            height: 350px;
+            position: relative;
+            margin: 2rem 0;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: #1a2332;
+            border-bottom: 4px solid #3b82f6;
+            padding-bottom: 1rem;
+        }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Categorías de Colegios vs Nacional</h1>
+        <p>PAES 2026 - Región del Maule | Análisis por Dependencia</p>
+    </div>
+
+    <div class="container">
+        <!-- Referencia Nacional -->
+        <div class="nacional-reference">
+            <h2>🇨🇱 Promedio Nacional PAES 2026</h2>
+            <div class="nacional-value">620</div>
+            <div class="nacional-label">Puntos (Competencia Lectora + Matemática 1)</div>
+        </div>
+
+        <!-- Tarjetas por categoría -->
+        <div class="grid-2">
+            <div class="category-card pagado">
+                <div class="category-header">
+                    <div class="category-title">Particular Pagado</div>
+                    <div class="category-badge" style="background: #F59E0B;">12 colegios</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #F59E0B;">724.5</div>
+                        <div class="stat-label">Promedio PAES</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #F59E0B;">941</div>
+                        <div class="stat-label">Postulantes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #F59E0B;">696.1</div>
+                        <div class="stat-label">Comp. Lectora</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #F59E0B;">752.9</div>
+                        <div class="stat-label">Matemática 1</div>
+                    </div>
+                </div>
+
+                <div class="brecha positive">
+                    <div class="brecha-value positive">+104.5 pts</div>
+                    <div class="brecha-label" style="color: #065f46;">
+                        Brecha vs Nacional (+16.9%)
+                    </div>
+                </div>
+
+                <div class="comparison-box">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 600 pts:</span>
+                        <span class="comparison-value" style="color: #F59E0B;">12 (100.0%)</span>
+                    </div>
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 700 pts:</span>
+                        <span class="comparison-value" style="color: #F59E0B;">7 (58.3%)</span>
+                    </div>
+                </div>
+
+                <div class="top-colegios">
+                    <h4>🏆 Top 5 Colegios</h4>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">1. Orchard College</div>
+                            <div class="colegio-rbd">RBD 16431</div>
+                        </div>
+                        <div class="colegio-score" style="color: #F59E0B;">812.9</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">2. Alianza Francesa Jean Mermoz</div>
+                            <div class="colegio-rbd">RBD 2789</div>
+                        </div>
+                        <div class="colegio-score" style="color: #F59E0B;">762.0</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">3. Colegio Particular Montessori</div>
+                            <div class="colegio-rbd">RBD 3015</div>
+                        </div>
+                        <div class="colegio-score" style="color: #F59E0B;">754.5</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">4. Colegio Inglés de Talca</div>
+                            <div class="colegio-rbd">RBD 3014</div>
+                        </div>
+                        <div class="colegio-score" style="color: #F59E0B;">746.8</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">5. Colegio Alborada</div>
+                            <div class="colegio-rbd">RBD 16453</div>
+                        </div>
+                        <div class="colegio-score" style="color: #F59E0B;">742.4</div>
+                    </div>
+                </div>
+            </div>
+            <div class="category-card subvencionado">
+                <div class="category-header">
+                    <div class="category-title">Particular Subvencionado</div>
+                    <div class="category-badge" style="background: #10B981;">94 colegios</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #10B981;">520.0</div>
+                        <div class="stat-label">Promedio PAES</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #10B981;">9,378</div>
+                        <div class="stat-label">Postulantes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #10B981;">513.8</div>
+                        <div class="stat-label">Comp. Lectora</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #10B981;">526.3</div>
+                        <div class="stat-label">Matemática 1</div>
+                    </div>
+                </div>
+
+                <div class="brecha negative">
+                    <div class="brecha-value negative">-100.0 pts</div>
+                    <div class="brecha-label" style="color: #991b1b;">
+                        Brecha vs Nacional (-16.1%)
+                    </div>
+                </div>
+
+                <div class="comparison-box">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 600 pts:</span>
+                        <span class="comparison-value" style="color: #10B981;">23 (24.5%)</span>
+                    </div>
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 700 pts:</span>
+                        <span class="comparison-value" style="color: #10B981;">1 (1.1%)</span>
+                    </div>
+                </div>
+
+                <div class="top-colegios">
+                    <h4>🏆 Top 5 Colegios</h4>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">1. Instituto Regional del Maule</div>
+                            <div class="colegio-rbd">RBD 3531</div>
+                        </div>
+                        <div class="colegio-score" style="color: #10B981;">718.0</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">2. Colegio Santo Tomás de Talca Maule</div>
+                            <div class="colegio-rbd">RBD 16728</div>
+                        </div>
+                        <div class="colegio-score" style="color: #10B981;">674.1</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">3. Colegio La Providencia</div>
+                            <div class="colegio-rbd">RBD 16627</div>
+                        </div>
+                        <div class="colegio-score" style="color: #10B981;">658.5</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">4. RBD 16604</div>
+                            <div class="colegio-rbd">RBD 16604</div>
+                        </div>
+                        <div class="colegio-score" style="color: #10B981;">656.2</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">5. Instituto Linares</div>
+                            <div class="colegio-rbd">RBD 3300</div>
+                        </div>
+                        <div class="colegio-score" style="color: #10B981;">655.6</div>
+                    </div>
+                </div>
+            </div>
+            <div class="category-card municipal">
+                <div class="category-header">
+                    <div class="category-title">Municipal</div>
+                    <div class="category-badge" style="background: #3B82F6;">66 colegios</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #3B82F6;">397.4</div>
+                        <div class="stat-label">Promedio PAES</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #3B82F6;">7,650</div>
+                        <div class="stat-label">Postulantes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #3B82F6;">397.5</div>
+                        <div class="stat-label">Comp. Lectora</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #3B82F6;">397.3</div>
+                        <div class="stat-label">Matemática 1</div>
+                    </div>
+                </div>
+
+                <div class="brecha negative">
+                    <div class="brecha-value negative">-222.6 pts</div>
+                    <div class="brecha-label" style="color: #991b1b;">
+                        Brecha vs Nacional (-35.9%)
+                    </div>
+                </div>
+
+                <div class="comparison-box">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 600 pts:</span>
+                        <span class="comparison-value" style="color: #3B82F6;">1 (1.5%)</span>
+                    </div>
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 700 pts:</span>
+                        <span class="comparison-value" style="color: #3B82F6;">0 (0.0%)</span>
+                    </div>
+                </div>
+
+                <div class="top-colegios">
+                    <h4>🏆 Top 5 Colegios</h4>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">1. Colegio San Ignacio Talca</div>
+                            <div class="colegio-rbd">RBD 16716</div>
+                        </div>
+                        <div class="colegio-score" style="color: #3B82F6;">600.9</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">2. Liceo Técnico Profesional Curicó</div>
+                            <div class="colegio-rbd">RBD 2896</div>
+                        </div>
+                        <div class="colegio-score" style="color: #3B82F6;">599.8</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">3. Escuela Palestina</div>
+                            <div class="colegio-rbd">RBD 2973</div>
+                        </div>
+                        <div class="colegio-score" style="color: #3B82F6;">593.3</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">4. Colegio Andrés Bello Talca</div>
+                            <div class="colegio-rbd">RBD 16748</div>
+                        </div>
+                        <div class="colegio-score" style="color: #3B82F6;">590.0</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">5. Liceo Claudina Urrutia</div>
+                            <div class="colegio-rbd">RBD 3247</div>
+                        </div>
+                        <div class="colegio-score" style="color: #3B82F6;">563.9</div>
+                    </div>
+                </div>
+            </div>
+            <div class="category-card slep">
+                <div class="category-header">
+                    <div class="category-title">Servicio Local (SLEP)</div>
+                    <div class="category-badge" style="background: #A855F7;">11 colegios</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #A855F7;">425.6</div>
+                        <div class="stat-label">Promedio PAES</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #A855F7;">1,038</div>
+                        <div class="stat-label">Postulantes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #A855F7;">422.8</div>
+                        <div class="stat-label">Comp. Lectora</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: #A855F7;">428.5</div>
+                        <div class="stat-label">Matemática 1</div>
+                    </div>
+                </div>
+
+                <div class="brecha negative">
+                    <div class="brecha-value negative">-194.4 pts</div>
+                    <div class="brecha-label" style="color: #991b1b;">
+                        Brecha vs Nacional (-31.4%)
+                    </div>
+                </div>
+
+                <div class="comparison-box">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 600 pts:</span>
+                        <span class="comparison-value" style="color: #A855F7;">0 (0.0%)</span>
+                    </div>
+                    <div class="comparison-row">
+                        <span class="comparison-label">Sobre 700 pts:</span>
+                        <span class="comparison-value" style="color: #A855F7;">0 (0.0%)</span>
+                    </div>
+                </div>
+
+                <div class="top-colegios">
+                    <h4>🏆 Top 5 Colegios</h4>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">1. Colegio Santo Tomás de Talca</div>
+                            <div class="colegio-rbd">RBD 16751</div>
+                        </div>
+                        <div class="colegio-score" style="color: #A855F7;">567.6</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">2. Escuela Pedro Antonio Tejos</div>
+                            <div class="colegio-rbd">RBD 3128</div>
+                        </div>
+                        <div class="colegio-score" style="color: #A855F7;">513.2</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">3. Escuela Especial Talca</div>
+                            <div class="colegio-rbd">RBD 3609</div>
+                        </div>
+                        <div class="colegio-score" style="color: #A855F7;">507.9</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">4. Colegio Constitución</div>
+                            <div class="colegio-rbd">RBD 3165</div>
+                        </div>
+                        <div class="colegio-score" style="color: #A855F7;">494.2</div>
+                    </div>
+                    <div class="colegio-item">
+                        <div style="flex: 1;">
+                            <div class="colegio-name">5. Liceo Claudina Urrutia de Lavín</div>
+                            <div class="colegio-rbd">RBD 3539</div>
+                        </div>
+                        <div class="colegio-score" style="color: #A855F7;">490.1</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos comparativos -->
+        <div class="card">
+            <h2 class="card-title">📊 Comparación General por Categoría</h2>
+            <div class="chart-wrapper">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2 class="card-title">📈 Promedios por Prueba</h2>
+                <div class="chart-wrapper">
+                    <canvas id="pruebasChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="card-title">⚖️ Brechas vs Nacional</h2>
+                <div class="chart-wrapper">
+                    <canvas id="brechasChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DATA = {"categorias": {"Municipal": {"nombre": "Municipal", "promedio": 397.4, "colegios": 66, "postulantes": 7650, "lectora": 397.5, "matematica": 397.3, "brecha": -222.6, "color": "#3B82F6"}, "Particular Pagado": {"nombre": "Particular Pagado", "promedio": 724.5, "colegios": 12, "postulantes": 941, "lectora": 696.1, "matematica": 752.9, "brecha": 104.5, "color": "#F59E0B"}, "Particular Subvencionado": {"nombre": "Particular Subvencionado", "promedio": 520.0, "colegios": 94, "postulantes": 9378, "lectora": 513.8, "matematica": 526.3, "brecha": -100.0, "color": "#10B981"}, "SLEP": {"nombre": "Servicio Local (SLEP)", "promedio": 425.6, "colegios": 11, "postulantes": 1038, "lectora": 422.8, "matematica": 428.5, "brecha": -194.4, "color": "#A855F7"}}, "nacional": 620};
+
+        // Gráfico 1: Comparación general
+        new Chart(document.getElementById('comparisonChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.values(DATA.categorias).map(c => c.nombre),
+                datasets: [
+                    {
+                        label: 'Promedio Categoría',
+                        data: Object.values(DATA.categorias).map(c => c.promedio),
+                        backgroundColor: Object.values(DATA.categorias).map(c => c.color),
+                        borderRadius: 10,
+                        borderWidth: 2,
+                        borderColor: 'white'
+                    },
+                    {
+                        label: 'Promedio Nacional',
+                        data: Object.values(DATA.categorias).map(() => DATA.nacional),
+                        type: 'line',
+                        borderColor: '#1e3a8a',
+                        borderWidth: 4,
+                        borderDash: [10, 5],
+                        pointRadius: 0,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'top',
+                        labels: { font: { size: 14, weight: 'bold' } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if (context.datasetIndex === 0) {
+                                    return context.dataset.label + ': ' + context.parsed.y + ' pts';
+                                }
+                                return 'Nacional: ' + context.parsed.y + ' pts';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: false,
+                        min: 400,
+                        title: { display: true, text: 'Puntaje PAES', font: { weight: 'bold', size: 14 } }
+                    },
+                    x: {
+                        title: { display: true, text: 'Categoría', font: { weight: 'bold', size: 14 } }
+                    }
+                }
+            }
+        });
+
+        // Gráfico 2: Por prueba
+        const categorias = Object.values(DATA.categorias);
+        new Chart(document.getElementById('pruebasChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Comp. Lectora', 'Matemática 1'],
+                datasets: categorias.map(cat => ({
+                    label: cat.nombre,
+                    data: [cat.lectora, cat.matematica],
+                    backgroundColor: cat.color,
+                    borderRadius: 8
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: false,
+                        min: 400,
+                        title: { display: true, text: 'Puntaje', font: { weight: 'bold' } }
+                    }
+                }
+            }
+        });
+
+        // Gráfico 3: Brechas
+        new Chart(document.getElementById('brechasChart'), {
+            type: 'bar',
+            data: {
+                labels: categorias.map(c => c.nombre),
+                datasets: [{
+                    label: 'Brecha vs Nacional (pts)',
+                    data: categorias.map(c => c.brecha),
+                    backgroundColor: categorias.map(c => c.brecha >= 0 ? '#10B981' : '#EF4444'),
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        title: { display: true, text: 'Brecha (puntos)', font: { weight: 'bold' } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
